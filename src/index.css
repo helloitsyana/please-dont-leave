@@ -15,3 +15,8 @@ main {
   display: grid;
   place-items: center;
 }
+
+/* the button's starting place; it stays put while the button runs around */
+.home {
+  display: inline-block;
+}
