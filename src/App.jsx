@@ -16,6 +16,7 @@ const brows = {
   calm: ['M34 14 Q60 6 86 14', 'M134 14 Q160 6 186 14'],
   scared: ['M34 6 Q60 -6 86 2', 'M134 2 Q160 -6 186 6'],
   happy: ['M34 10 Q60 -2 86 10', 'M134 10 Q160 -2 186 10'],
+  glad: ['M34 10 Q60 -2 86 10', 'M134 10 Q160 -2 186 10'],
   sad: ['M34 22 Q60 18 86 8', 'M134 8 Q160 18 186 22'],
 }
 
@@ -42,7 +43,8 @@ function useBlink() {
 // Each mood moves the whole face a little: tremble when scared, hop when happy.
 const faceMotion = {
   calm: { x: 0, y: 0 },
-  scared: { x: [0, -3, 3, -2, 2, 0], y: 0, transition: { duration: 0.3, repeat: Infinity } },
+  scared: { x: [0, -1.2, 1.2, -1, 1, 0], y: 0, transition: { duration: 0.6, repeat: Infinity } }, // a gentle shiver
+  glad: { x: 0, y: 0 },
   happy: { x: 0, y: [0, -26, 0, -12, 0], transition: { duration: 0.8 } },
   sad: { x: 0, y: 6 },
 }
@@ -66,20 +68,6 @@ function Face({ mood, look }) {
           strokeWidth="7"
           strokeLinecap="round"
           fill="none"
-        />
-      ))}
-
-      {/* cheeks: blush more when happy */}
-      {[38, 182].map((cx) => (
-        <motion.ellipse
-          key={cx}
-          cx={cx}
-          cy="104"
-          rx="18"
-          ry="10"
-          fill="#ff8fa8"
-          initial={false}
-          animate={{ opacity: mood === 'happy' ? 0.9 : 0.45 }}
         />
       ))}
 
@@ -120,7 +108,7 @@ function Face({ mood, look }) {
       {/* mouth changes with the mood */}
       {mood === 'calm' && <path d="M88 118 Q110 134 132 118" stroke={ink} strokeWidth="7" fill="none" strokeLinecap="round" />}
       {mood === 'scared' && <ellipse cx="110" cy="124" rx="10" ry="13" fill={ink} />}
-      {mood === 'happy' && <path d="M78 110 Q110 150 142 110 Z" fill={ink} />}
+      {(mood === 'happy' || mood === 'glad') && <path d="M78 110 Q110 150 142 110 Z" fill={ink} />}
       {mood === 'sad' && <path d="M90 132 Q110 116 130 132" stroke={ink} strokeWidth="7" fill="none" strokeLinecap="round" />}
     </motion.svg>
   )
@@ -131,6 +119,7 @@ export default function App() {
   const [offset, setOffset] = useState({ x: 0, y: 0 })
   const [look, setLook] = useState({ x: 0, y: 0 })
   const [worried, setWorried] = useState(false)
+  const [hoverStay, setHoverStay] = useState(false) // the cursor is on Stay: the character smiles
   const buttonRef = useRef(null) // the button: where it is now
   const homeRef = useRef(null) // its wrapper never moves: where the button started
   const faceRef = useRef(null)
@@ -229,7 +218,11 @@ export default function App() {
   }
 
   const mood =
-    status === 'stayed' ? 'happy' : status === 'left' ? 'sad' : worried ? 'scared' : 'calm'
+    status === 'stayed' ? 'happy'
+    : status === 'left' ? 'sad'
+    : hoverStay ? 'glad'
+    : worried ? 'scared'
+    : 'calm'
 
   return (
     <main onPointerMove={onMove}>
@@ -246,7 +239,16 @@ export default function App() {
         <div className="actions">
           {status === 'asking' ? (
             <>
-              <button ref={stayRef} className="btn primary" onClick={() => setStatus('stayed')}>
+              <button
+                ref={stayRef}
+                className="btn primary"
+                onClick={() => {
+                  setHoverStay(false)
+                  setStatus('stayed')
+                }}
+                onPointerEnter={(e) => e.pointerType === 'mouse' && setHoverStay(true)}
+                onPointerLeave={() => setHoverStay(false)}
+              >
                 Stay
               </button>
               <span ref={homeRef} className="home">
