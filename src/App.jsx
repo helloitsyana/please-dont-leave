@@ -55,7 +55,7 @@ export default function App() {
               ref={buttonRef}
               onClick={() => setLeft(true)}
               animate={offset}
-              transition={{ type: 'spring', stiffness: 400, damping: 18 }}
+              transition={{ type: 'spring', stiffness: 350, damping: 8 }} // low damping = jelly wobble
             >
               Unsubscribe
             </motion.button>
