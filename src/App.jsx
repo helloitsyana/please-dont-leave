@@ -16,7 +16,7 @@ const brows = {
   calm: ['M34 14 Q60 6 86 14', 'M134 14 Q160 6 186 14'],
   scared: ['M34 6 Q60 -6 86 2', 'M134 2 Q160 -6 186 6'],
   happy: ['M34 10 Q60 -2 86 10', 'M134 10 Q160 -2 186 10'],
-  glad: ['M34 10 Q60 -2 86 10', 'M134 10 Q160 -2 186 10'],
+  glad: ['M34 16 Q60 12 86 16', 'M134 6 Q160 -8 186 2'], // sly: one brow up, one down
   sad: ['M34 22 Q60 18 86 8', 'M134 8 Q160 18 186 22'],
 }
 
@@ -108,7 +108,8 @@ function Face({ mood, look }) {
       {/* mouth changes with the mood */}
       {mood === 'calm' && <path d="M88 118 Q110 134 132 118" stroke={ink} strokeWidth="7" fill="none" strokeLinecap="round" />}
       {mood === 'scared' && <ellipse cx="110" cy="124" rx="10" ry="13" fill={ink} />}
-      {(mood === 'happy' || mood === 'glad') && <path d="M78 110 Q110 150 142 110 Z" fill={ink} />}
+      {mood === 'happy' && <path d="M78 110 Q110 150 142 110 Z" fill={ink} />}
+      {mood === 'glad' && <path d="M86 122 Q114 130 138 108" stroke={ink} strokeWidth="7" fill="none" strokeLinecap="round" />}
       {mood === 'sad' && <path d="M90 132 Q110 116 130 132" stroke={ink} strokeWidth="7" fill="none" strokeLinecap="round" />}
     </motion.svg>
   )
@@ -119,7 +120,7 @@ export default function App() {
   const [offset, setOffset] = useState({ x: 0, y: 0 })
   const [look, setLook] = useState({ x: 0, y: 0 })
   const [worried, setWorried] = useState(false)
-  const [hoverStay, setHoverStay] = useState(false) // the cursor is on Stay: the character smiles
+  const [hoverStay, setHoverStay] = useState(false) // the cursor is on Stay: the character smirks
   const buttonRef = useRef(null) // the button: where it is now
   const homeRef = useRef(null) // its wrapper never moves: where the button started
   const faceRef = useRef(null)
