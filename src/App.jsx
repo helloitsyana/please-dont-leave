@@ -3,7 +3,7 @@ import { motion } from 'motion/react'
 
 const SCARE = 100 // how close the cursor may come to the button's center, px
 const JUMP = 140 // shortest jump, px
-const WORRY = 220 // the character starts to worry when the cursor is this close to the button
+const WORRY = 150 // the character starts to worry when the cursor is this close to the button
 
 const titles = {
   asking: 'Are you sure you want to leave?',
