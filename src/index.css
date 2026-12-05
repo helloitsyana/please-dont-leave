@@ -1,0 +1,17 @@
+:root {
+  --page: #f4f1ec;
+  --ink: #1d1d1f;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font-family: system-ui, sans-serif;
+}
+
+main {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+}
