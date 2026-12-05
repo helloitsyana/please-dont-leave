@@ -1,8 +1,8 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { motion } from 'motion/react'
 
 const SCARE = 100 // how close the cursor may come to the button's center, px
-const JUMP = 140 // how far the button jumps away, px
+const JUMP = 140 // shortest jump, px
 const WORRY = 220 // the character starts to worry when the cursor is this close to the button
 
 const titles = {
@@ -11,40 +11,118 @@ const titles = {
   left: "We'll miss you",
 }
 
+// Eyebrows for each mood: [left brow, right brow] as SVG paths.
+const brows = {
+  calm: ['M34 14 Q60 6 86 14', 'M134 14 Q160 6 186 14'],
+  scared: ['M34 6 Q60 -6 86 2', 'M134 2 Q160 -6 186 6'],
+  happy: ['M34 10 Q60 -2 86 10', 'M134 10 Q160 -2 186 10'],
+  sad: ['M34 22 Q60 18 86 8', 'M134 8 Q160 18 186 22'],
+}
+
+// Blinks every 3–5 seconds.
+function useBlink() {
+  const [closed, setClosed] = useState(false)
+  useEffect(() => {
+    let timer
+    const next = () => {
+      timer = setTimeout(() => {
+        setClosed(true)
+        timer = setTimeout(() => {
+          setClosed(false)
+          next()
+        }, 130)
+      }, 3000 + Math.random() * 2000)
+    }
+    next()
+    return () => clearTimeout(timer)
+  }, [])
+  return closed
+}
+
+// Each mood moves the whole face a little: tremble when scared, hop when happy.
+const faceMotion = {
+  calm: { x: 0, y: 0 },
+  scared: { x: [0, -3, 3, -2, 2, 0], y: 0, transition: { duration: 0.3, repeat: Infinity } },
+  happy: { x: 0, y: [0, -26, 0, -12, 0], transition: { duration: 0.8 } },
+  sad: { x: 0, y: 6 },
+}
+
 // The character's face. `look` is where the pupils point, -1..1 on each axis.
 function Face({ mood, look }) {
+  const blink = useBlink()
   const pupil = mood === 'scared' ? 1.3 : 1 // scared pupils get bigger
-  const px = look.x * 9
-  const py = look.y * 7
   const eyeY = mood === 'sad' ? 62 : 55
+  const ink = '#111'
 
   return (
-    <svg className="face" viewBox="0 0 220 140" aria-hidden="true">
-      {/* eyes: white circles, pupils follow the cursor */}
+    <motion.svg className="face" viewBox="0 -10 220 170" aria-hidden="true" animate={faceMotion[mood]}>
+      {/* eyebrows */}
+      {brows[mood].map((d, i) => (
+        <motion.path
+          key={i}
+          initial={false}
+          animate={{ d }}
+          stroke={ink}
+          strokeWidth="7"
+          strokeLinecap="round"
+          fill="none"
+        />
+      ))}
+
+      {/* cheeks: blush more when happy */}
+      {[38, 182].map((cx) => (
+        <motion.ellipse
+          key={cx}
+          cx={cx}
+          cy="104"
+          rx="18"
+          ry="10"
+          fill="#ff8fa8"
+          initial={false}
+          animate={{ opacity: mood === 'happy' ? 0.9 : 0.45 }}
+        />
+      ))}
+
+      {/* eyes: white circles, pupils follow the cursor, the eye squashes to blink */}
       {[60, 160].map((cx) => (
-        <g key={cx}>
+        <motion.g
+          key={cx}
+          style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
+          animate={{ scaleY: blink ? 0.08 : 1 }}
+          transition={{ duration: 0.08 }}
+        >
           <circle cx={cx} cy={eyeY} r="34" fill="#fff" />
           {/* size as an attribute and scale, not CSS `r`: Safari ignores `r` in CSS */}
           <motion.circle
             cx={cx}
             cy={eyeY}
             r="12"
-            fill="#111"
+            fill={ink}
             initial={false}
-            animate={{ x: px, y: py, scale: pupil }}
+            animate={{ x: look.x * 9, y: look.y * 7, scale: pupil }}
             transition={{ type: 'spring', stiffness: 300, damping: 20 }}
           />
           {/* sad eyelids */}
           {mood === 'sad' && <rect x={cx - 36} y={eyeY - 36} width="72" height="30" style={{ fill: 'var(--body)' }} />}
-        </g>
+        </motion.g>
       ))}
 
+      {/* a tear rolls down when sad */}
+      {mood === 'sad' && (
+        <motion.path
+          d="M164 92 q7 11 0 16 q-7 -5 0 -16z"
+          fill="#7cc8ff"
+          animate={{ y: [0, 34], opacity: [1, 0] }}
+          transition={{ duration: 1.4, repeat: Infinity, ease: 'easeIn' }}
+        />
+      )}
+
       {/* mouth changes with the mood */}
-      {mood === 'calm' && <path d="M88 108 Q110 124 132 108" stroke="#111" strokeWidth="7" fill="none" strokeLinecap="round" />}
-      {mood === 'scared' && <ellipse cx="110" cy="114" rx="10" ry="13" fill="#111" />}
-      {mood === 'happy' && <path d="M78 100 Q110 140 142 100 Z" fill="#111" />}
-      {mood === 'sad' && <path d="M90 122 Q110 106 130 122" stroke="#111" strokeWidth="7" fill="none" strokeLinecap="round" />}
-    </svg>
+      {mood === 'calm' && <path d="M88 118 Q110 134 132 118" stroke={ink} strokeWidth="7" fill="none" strokeLinecap="round" />}
+      {mood === 'scared' && <ellipse cx="110" cy="124" rx="10" ry="13" fill={ink} />}
+      {mood === 'happy' && <path d="M78 110 Q110 150 142 110 Z" fill={ink} />}
+      {mood === 'sad' && <path d="M90 132 Q110 116 130 132" stroke={ink} strokeWidth="7" fill="none" strokeLinecap="round" />}
+    </motion.svg>
   )
 }
 
@@ -56,6 +134,8 @@ export default function App() {
   const buttonRef = useRef(null) // the button: where it is now
   const homeRef = useRef(null) // its wrapper never moves: where the button started
   const faceRef = useRef(null)
+  const titleRef = useRef(null)
+  const stayRef = useRef(null)
 
   function onMove(e) {
     if (e.pointerType !== 'mouse') return
@@ -73,6 +153,53 @@ export default function App() {
     setLook({ x: (dx / distance) * reach, y: (dy / distance) * reach })
   }
 
+  // Picks where the button lands: on screen, not on the title, Stay or the face,
+  // not too close to the cursor; prefers jumping away from the cursor, and short jumps.
+  function findSpot(cx, cy, box, cursor) {
+    const gap = 16
+    const blocked = [titleRef, stayRef, faceRef].map((r) => r.current.getBoundingClientRect())
+    const fits = (x, y) => {
+      const l = x - box.width / 2
+      const r = x + box.width / 2
+      const t = y - box.height / 2
+      const b = y + box.height / 2
+      if (l < gap || t < gap || r > window.innerWidth - gap || b > window.innerHeight - gap) return false
+      return blocked.every((o) => r < o.left - gap || l > o.right + gap || b < o.top - gap || t > o.bottom + gap)
+    }
+    const away = { x: cx - cursor.x, y: cy - cursor.y }
+    const awayLength = Math.hypot(away.x, away.y) || 1
+
+    // Points of the flight to check, as a share of the jump. 1.4 = the jelly overshoot.
+    // Strictest first: the whole flight is clear; then landing and overshoot; then just landing.
+    const tiers = [
+      [0.35, 0.7, 1, 1.4],
+      [1, 1.4],
+      [1],
+    ]
+
+    for (const checks of tiers) {
+      let best = null
+      let bestScore = -Infinity
+      for (const dist of [JUMP, JUMP * 1.6, JUMP * 2.4]) {
+        for (let angle = 0; angle < 360; angle += 15) {
+          const dx = Math.cos((angle * Math.PI) / 180)
+          const dy = Math.sin((angle * Math.PI) / 180)
+          const x = cx + dx * dist
+          const y = cy + dy * dist
+          const clear = checks.every((k) => fits(cx + dx * dist * k, cy + dy * dist * k))
+          if (!clear || Math.hypot(x - cursor.x, y - cursor.y) < SCARE * 1.4) continue
+          const score = (dx * away.x + dy * away.y) / awayLength - (dist / JUMP) * 0.3
+          if (score > bestScore) {
+            bestScore = score
+            best = { x, y }
+          }
+        }
+      }
+      if (best) return best
+    }
+    return { x: cx, y: cy } // nowhere to go at all: stay put
+  }
+
   // If the cursor is too close to Unsubscribe, jump away from it.
   function runAway(e) {
     if (!buttonRef.current) {
@@ -82,29 +209,17 @@ export default function App() {
     const box = buttonRef.current.getBoundingClientRect()
     const cx = box.left + box.width / 2 // button center on screen
     const cy = box.top + box.height / 2
-    const dx = cx - e.clientX // arrow from the cursor to the button
-    const dy = cy - e.clientY
-    const distance = Math.hypot(dx, dy)
+    const distance = Math.hypot(cx - e.clientX, cy - e.clientY)
     setWorried(distance < WORRY)
     if (distance > SCARE) return
 
-    // Where to land on screen: along the arrow, JUMP pixels further.
-    const ux = dx / (distance || 1)
-    const uy = dy / (distance || 1)
-    const land = (center, dir, size, screen) => {
-      const margin = size / 2 + 16
-      let next = center + dir * JUMP
-      if (next < margin || next > screen - margin) next = center - dir * JUMP // no room: jump the other way
-      return Math.min(Math.max(next, margin), screen - margin) // still no room: stay by the edge
-    }
-    const nx = land(cx, ux, box.width, window.innerWidth)
-    const ny = land(cy, uy, box.height, window.innerHeight)
+    const spot = findSpot(cx, cy, box, { x: e.clientX, y: e.clientY })
 
     // The offset is measured from the button's starting place.
     const home = homeRef.current.getBoundingClientRect()
     setOffset({
-      x: nx - (home.left + home.width / 2),
-      y: ny - (home.top + home.height / 2),
+      x: spot.x - (home.left + home.width / 2),
+      y: spot.y - (home.top + home.height / 2),
     })
   }
 
@@ -120,16 +235,18 @@ export default function App() {
     <main onPointerMove={onMove}>
 
       <section className="body">
-        <div ref={faceRef}>
+        <div ref={faceRef} className="face-wrap">
           <Face mood={mood} look={look} />
         </div>
 
-        <h1 aria-live="polite">{titles[status]}</h1>
+        <h1 ref={titleRef} aria-live="polite">
+          {titles[status]}
+        </h1>
 
         <div className="actions">
           {status === 'asking' ? (
             <>
-              <button className="btn primary" onClick={() => setStatus('stayed')}>
+              <button ref={stayRef} className="btn primary" onClick={() => setStatus('stayed')}>
                 Stay
               </button>
               <span ref={homeRef} className="home">

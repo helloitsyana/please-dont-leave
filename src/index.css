@@ -4,7 +4,7 @@
   --ink: #1b1b1b;
   --on-body: #fff;
   --primary: #ffe04d; /* Stay */
-  --ghost: rgba(255, 255, 255, 0.2); /* Unsubscribe */
+  --plain: #fff; /* Unsubscribe */
 }
 
 body {
@@ -75,8 +75,8 @@ h1 {
   padding: 14px 24px;
   border: none;
   border-radius: 14px;
-  background: var(--ghost);
-  color: var(--on-body);
+  background: var(--plain);
+  color: var(--ink);
   font: inherit;
   font-size: 19px; /* 19px bold counts as large text for contrast */
   font-weight: 700;
@@ -89,6 +89,6 @@ h1 {
 }
 
 .btn:focus-visible {
-  outline: 3px solid var(--on-body);
+  outline: 3px solid var(--ink);
   outline-offset: 3px;
 }
