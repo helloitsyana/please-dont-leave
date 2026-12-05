@@ -1,22 +1,94 @@
 :root {
-  --page: #f4f1ec;
-  --ink: #1d1d1f;
+  --page: #f6a8d6; /* pink sky */
+  --body: #e14b2b; /* the character, white text on it 3.9:1 */
+  --ink: #1b1b1b;
+  --on-body: #fff;
+  --primary: #ffe04d; /* Stay */
+  --ghost: rgba(255, 255, 255, 0.2); /* Unsubscribe */
 }
 
 body {
   margin: 0;
+  overflow: hidden;
   background: var(--page);
   color: var(--ink);
-  font-family: system-ui, sans-serif;
+  font-family: 'Rubik', system-ui, sans-serif;
 }
 
 main {
-  min-height: 100dvh;
-  display: grid;
-  place-items: center;
+  position: relative;
+  height: 100dvh;
+}
+
+/* the character fills the screen from 22% down; a row of round puffs makes its fluffy top */
+.body {
+  position: absolute;
+  inset: 24% 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 24px;
+  background: var(--body);
+  color: var(--on-body);
+  text-align: center;
+}
+
+.body::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: 46px;
+  background: radial-gradient(circle at 50% 100%, var(--body) 45px, transparent 46px) center bottom / 92px 46px repeat-x;
+}
+
+.face {
+  position: relative; /* positioned, so it paints above the fluffy top (::before) */
+  width: min(260px, 56vw);
+  margin-top: -40px;
+}
+
+h1 {
+  margin: 12px 0 28px;
+  max-width: 9em;
+  font-size: clamp(40px, 9vw, 84px);
+  font-weight: 800;
+  line-height: 0.92;
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
 }
 
 /* the button's starting place; it stays put while the button runs around */
 .home {
   display: inline-block;
+}
+
+.btn {
+  padding: 14px 24px;
+  border: none;
+  border-radius: 14px;
+  background: var(--ghost);
+  color: var(--on-body);
+  font: inherit;
+  font-size: 19px; /* 19px bold counts as large text for contrast */
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn.primary {
+  background: var(--primary);
+  color: var(--ink);
+}
+
+.btn:focus-visible {
+  outline: 3px solid var(--on-body);
+  outline-offset: 3px;
 }
