@@ -93,9 +93,9 @@ h1 {
   will-change: transform;
 }
 
-/* after Stay or leaving: the button is hidden but kept on the page, out of the layout */
+/* after Stay or leaving: the button is hidden but keeps its place,
+   so Come back / Ask me again sit exactly where Stay was */
 .home.hidden {
-  position: absolute;
   visibility: hidden;
 }
 
