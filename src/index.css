@@ -1,19 +1,15 @@
 :root {
-  --page-top: #e8e8e8; /* light gray background, darker at the bottom */
-  --page-bottom: #b4b4b4;
-  --body: #cf4a22; /* the character's warm top (also the hair) */
-  --body-bottom: #9db4d8; /* ...fading into cool blue at the bottom */
-  --body-gradient: linear-gradient(var(--body) 45%, var(--body-bottom));
-  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --page: #f6a8d6; /* pink sky */
+  --body: #e14b2b; /* the character, white text on it 3.9:1 */
   --ink: #1b1b1b;
   --on-body: #fff;
   --primary: #ffe04d; /* Stay */
   --plain: #fff; /* Unsubscribe */
 }
 
-/* gray on top, the character's blue below: even if Safari pulls the page past its edge */
+/* pink on top, orange below: even if Safari pulls the page past its edge, the bottom stays orange */
 html {
-  background: linear-gradient(var(--page-top) 50%, var(--body-bottom) 50%);
+  background: linear-gradient(var(--page) 50%, var(--body) 50%);
 }
 
 body {
@@ -27,7 +23,7 @@ body {
 main {
   position: fixed;
   inset: 0;
-  background: var(--grain), linear-gradient(var(--page-top), var(--page-bottom));
+  background: var(--page);
 }
 
 /* the character: a head as wide as the screen. Its top arc and position come from JS (headShape) */
@@ -41,8 +37,7 @@ main {
   flex-direction: column;
   align-items: center;
   padding: 0 24px;
-  /* warm on top, cool at the bottom, with grain on top of the gradient */
-  background: var(--grain), var(--body-gradient);
+  background: var(--body);
   color: var(--on-body);
   text-align: center;
 }
@@ -57,8 +52,7 @@ main {
 .hair span {
   position: absolute;
   border-radius: 50%;
-  /* the same gradient as the body, sized and shifted from JS so the colors match */
-  background: var(--grain), var(--body-gradient) no-repeat, var(--body);
+  background: var(--body);
   translate: -50% -50%;
 }
 
