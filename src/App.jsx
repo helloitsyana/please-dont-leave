@@ -332,7 +332,7 @@ export default function App() {
         className="body"
         style={{
           top: head.top,
-          paddingTop: head.ry * 0.42,
+          paddingTop: Math.min(head.ry * 0.42, h * 0.1),
           borderRadius: `${head.rx}px ${head.rx}px 0 0 / ${head.ry}px ${head.ry}px 0 0`,
         }}
       >

@@ -57,7 +57,7 @@ main {
 }
 
 .face {
-  width: min(260px, 56vw);
+  width: min(260px, 56vw, 26vh); /* smaller on short screens too */
 }
 
 h1 {
@@ -68,7 +68,7 @@ h1 {
   height: 2.8em;
   margin: 12px 0 28px;
   max-width: 9em;
-  font-size: clamp(40px, 9vw, 84px);
+  font-size: clamp(36px, min(9vw, 8.5vh), 84px); /* short screens get a smaller title, so the button has room below */
   font-weight: 800;
   line-height: 0.92;
   letter-spacing: -0.03em;
