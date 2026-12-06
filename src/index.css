@@ -26,40 +26,23 @@ main {
   background: var(--page);
 }
 
-/* the character: a head with a round top (a half circle), as wide as the screen on phones */
+/* the character: a head as wide as the screen. Its top arc and position come from JS (headShape) */
 .body {
-  --head: min(100vw, 760px);
   position: absolute;
-  top: 9%;
+  left: 0;
+  right: 0;
   bottom: 0;
-  left: 50%;
-  width: var(--head);
-  translate: -50% 0;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: calc(var(--head) * 0.2) 24px 0;
-  border-radius: calc(var(--head) / 2) calc(var(--head) / 2) 0 0;
+  padding: 0 24px;
   background: var(--body);
   color: var(--on-body);
   text-align: center;
 }
 
-/* shoulders: on wide screens the orange spreads to both edges at the bottom.
-   Wider than the screen, so the curve doesn't reach zero height at the edges (no pink corners). */
-.shoulders {
-  position: absolute;
-  left: -15%;
-  right: -15%;
-  bottom: 0;
-  height: 38%; /* the bottom third of the screen is all character */
-  border-radius: 50% 50% 0 0 / 60% 60% 0 0;
-  background: var(--body);
-}
-
-/* each puff sits on the head's arc: start at the center of the half circle,
-   turn by its angle, then move out by the radius */
+/* hair: round puffs whose centers sit on the head's arc (positions come from JS) */
 .hair {
   position: absolute;
   inset: 0;
@@ -67,16 +50,10 @@ main {
 }
 
 .hair span {
-  --puff: calc(var(--head) * 0.2);
   position: absolute;
-  left: 50%;
-  top: calc(var(--head) / 2);
-  width: var(--puff);
-  height: var(--puff);
-  margin: calc(var(--puff) / -2);
   border-radius: 50%;
   background: var(--body);
-  transform: rotate(var(--a)) translateY(calc(var(--head) / -2));
+  translate: -50% -50%;
 }
 
 .face {

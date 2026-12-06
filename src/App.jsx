@@ -134,6 +134,45 @@ function Face({ mood, look, reduce }) {
   )
 }
 
+// The window size, kept up to date on resize.
+function useWindowSize() {
+  const [size, setSize] = useState({ w: window.innerWidth, h: window.innerHeight })
+  useEffect(() => {
+    const update = () => setSize({ w: window.innerWidth, h: window.innerHeight })
+    window.addEventListener('resize', update)
+    return () => window.removeEventListener('resize', update)
+  }, [])
+  return size
+}
+
+// The head's shape for a window: a half ellipse as wide as the screen. On phones it's a half circle;
+// on wide screens the arc is flattened (at most a third of the height), or the face would sink off screen.
+// Hair puffs are spread evenly along the arc, so there are more of them on wider screens.
+function headShape(w, h) {
+  const rx = w / 2 // horizontal radius: half the screen
+  const ry = Math.min(rx, h * 0.34) // vertical radius: the arc's height
+  const puff = Math.min(w * 0.2, ry * 0.55) // puff size
+  const top = puff / 2 + 8 // room above the head for the hair
+
+  // walk along the arc in small steps, measuring its length
+  const steps = 400
+  const points = []
+  let length = 0
+  for (let i = 0; i <= steps; i++) {
+    const t = -Math.PI / 2 + (Math.PI * i) / steps // from the left side, over the top, to the right side
+    const p = { x: rx + rx * Math.sin(t), y: ry - ry * Math.cos(t) }
+    if (i > 0) length += Math.hypot(p.x - points[i - 1].x, p.y - points[i - 1].y)
+    points.push({ ...p, at: length })
+  }
+  // then drop a puff every equal stretch of that length
+  const count = Math.max(7, Math.round(length / (puff * 0.8)) + 1)
+  const hair = Array.from({ length: count }, (_, i) => {
+    const target = (length * i) / (count - 1)
+    return points.find((p) => p.at >= target) ?? points[steps]
+  })
+  return { rx, ry, puff, top, hair }
+}
+
 export default function App() {
   const [status, setStatus] = useState('asking') // asking → stayed or left
   const [offset, setOffset] = useState({ x: 0, y: 0 })
@@ -145,6 +184,8 @@ export default function App() {
   const lastJump = useRef(0) // when the button last jumped, ms
   const reduce = useReducedMotion() // the system asks for less motion: the button stays put
   const gaveUp = tries >= GIVE_UP
+  const { w, h } = useWindowSize()
+  const head = headShape(w, h)
   const buttonRef = useRef(null) // the button: where it is now
   const homeRef = useRef(null) // its wrapper never moves: where the button started
   const faceRef = useRef(null)
@@ -279,13 +320,19 @@ export default function App() {
 
   return (
     <main onPointerMove={onMove}>
-      <div className="shoulders" aria-hidden="true" />
 
-      <section className="body">
+      <section
+        className="body"
+        style={{
+          top: head.top,
+          paddingTop: head.ry * 0.42,
+          borderRadius: `${head.rx}px ${head.rx}px 0 0 / ${head.ry}px ${head.ry}px 0 0`,
+        }}
+      >
         {/* hair: round puffs along the arc of the head, from one side over the top to the other */}
         <div className="hair" aria-hidden="true">
-          {Array.from({ length: 9 }, (_, i) => (
-            <span key={i} style={{ '--a': `${-90 + i * 22.5}deg` }} />
+          {head.hair.map((p, i) => (
+            <span key={i} style={{ left: p.x, top: p.y, width: head.puff, height: head.puff }} />
           ))}
         </div>
 
