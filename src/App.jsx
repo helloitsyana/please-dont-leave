@@ -1,9 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
-import { motion } from 'motion/react'
+import { motion, useReducedMotion } from 'motion/react'
 
 const SCARE = 100 // how close the cursor may come to the button's center, px
 const JUMP = 140 // shortest jump, px
 const WORRY = 150 // the character starts to worry when the cursor is this close to the button
+const GIVE_UP = 5 // after this many escapes the button gives up and can be clicked
+
+// The title begs harder with every escape (index = number of escapes so far).
+const pleas = [
+  'Are you sure you want to leave?',
+  'Are you sure you want to leave?',
+  'Are you sure you want to leave?',
+  "Please don't",
+  "I'll write less often, promise",
+  '…Fine.',
+]
 
 const titles = {
   asking: 'Are you sure you want to leave?',
@@ -18,6 +29,7 @@ const brows = {
   happy: ['M34 10 Q60 -2 86 10', 'M134 10 Q160 -2 186 10'],
   glad: ['M34 16 Q60 12 86 16', 'M134 6 Q160 -8 186 2'], // sly: one brow up, one down
   sad: ['M34 22 Q60 18 86 8', 'M134 8 Q160 18 186 22'],
+  sulk: ['M34 22 Q60 18 86 8', 'M134 8 Q160 18 186 22'],
 }
 
 // Blinks every 3–5 seconds.
@@ -47,17 +59,19 @@ const faceMotion = {
   glad: { x: 0, y: 0 },
   happy: { x: 0, y: [0, -26, 0, -12, 0], transition: { duration: 0.8 } },
   sad: { x: 0, y: 6 },
+  sulk: { x: 0, y: 4 },
 }
+const still = { x: 0, y: 0 } // with reduced motion: no shiver, no hop
 
 // The character's face. `look` is where the pupils point, -1..1 on each axis.
-function Face({ mood, look }) {
+function Face({ mood, look, reduce }) {
   const blink = useBlink()
   const pupil = mood === 'scared' ? 1.3 : 1 // scared pupils get bigger
   const eyeY = mood === 'sad' ? 62 : 55
   const ink = '#111'
 
   return (
-    <motion.svg className="face" viewBox="0 -10 220 170" aria-hidden="true" animate={faceMotion[mood]}>
+    <motion.svg className="face" viewBox="0 -10 220 170" aria-hidden="true" animate={reduce ? still : faceMotion[mood]}>
       {/* eyebrows */}
       {brows[mood].map((d, i) => (
         <motion.path
@@ -100,8 +114,8 @@ function Face({ mood, look }) {
         <motion.path
           d="M164 92 q7 11 0 16 q-7 -5 0 -16z"
           fill="#7cc8ff"
-          animate={{ y: [0, 34], opacity: [1, 0] }}
-          transition={{ duration: 1.4, repeat: Infinity, ease: 'easeIn' }}
+          animate={reduce ? { y: 6 } : { y: [0, 34], opacity: [1, 0] }}
+          transition={{ duration: 1.4, repeat: reduce ? 0 : Infinity, ease: 'easeIn' }}
         />
       )}
 
@@ -111,6 +125,7 @@ function Face({ mood, look }) {
       {mood === 'happy' && <path d="M78 110 Q110 150 142 110 Z" fill={ink} />}
       {mood === 'glad' && <path d="M86 122 Q114 130 138 108" stroke={ink} strokeWidth="7" fill="none" strokeLinecap="round" />}
       {mood === 'sad' && <path d="M90 132 Q110 116 130 132" stroke={ink} strokeWidth="7" fill="none" strokeLinecap="round" />}
+      {mood === 'sulk' && <path d="M92 126 L128 126" stroke={ink} strokeWidth="7" fill="none" strokeLinecap="round" />}
     </motion.svg>
   )
 }
@@ -121,6 +136,10 @@ export default function App() {
   const [look, setLook] = useState({ x: 0, y: 0 })
   const [worried, setWorried] = useState(false)
   const [hoverStay, setHoverStay] = useState(false) // the cursor is on Stay: the character smirks
+  const [tries, setTries] = useState(0) // how many times the button has escaped
+  const dodged = useRef(false) // a tap that the button dodged must not count as a click
+  const reduce = useReducedMotion() // the system asks for less motion: the button stays put
+  const gaveUp = tries >= GIVE_UP
   const buttonRef = useRef(null) // the button: where it is now
   const homeRef = useRef(null) // its wrapper never moves: where the button started
   const faceRef = useRef(null)
@@ -197,13 +216,19 @@ export default function App() {
       return
     }
     const box = buttonRef.current.getBoundingClientRect()
+    const distance = Math.hypot(box.left + box.width / 2 - e.clientX, box.top + box.height / 2 - e.clientY)
+    setWorried(distance < WORRY)
+    if (distance <= SCARE) jumpFrom(e.clientX, e.clientY)
+  }
+
+  // Jump away from a point (the cursor, or a finger on phones) and count the escape.
+  function jumpFrom(px, py) {
+    if (gaveUp || reduce) return
+    const box = buttonRef.current.getBoundingClientRect()
     const cx = box.left + box.width / 2 // button center on screen
     const cy = box.top + box.height / 2
-    const distance = Math.hypot(cx - e.clientX, cy - e.clientY)
-    setWorried(distance < WORRY)
-    if (distance > SCARE) return
-
-    const spot = findSpot(cx, cy, box, { x: e.clientX, y: e.clientY })
+    const spot = findSpot(cx, cy, box, { x: px, y: py })
+    setTries((n) => n + 1)
 
     // The offset is measured from the button's starting place.
     const home = homeRef.current.getBoundingClientRect()
@@ -213,15 +238,31 @@ export default function App() {
     })
   }
 
+  // Phones have no cursor: the button dodges the first taps instead.
+  function onUnsubscribeDown(e) {
+    dodged.current = e.pointerType !== 'mouse' && !gaveUp && !reduce
+    if (dodged.current) jumpFrom(e.clientX, e.clientY)
+  }
+
+  function onUnsubscribeClick() {
+    if (dodged.current) {
+      dodged.current = false
+      return
+    }
+    setStatus('left')
+  }
+
   function startOver() {
     setStatus('asking')
     setOffset({ x: 0, y: 0 })
+    setTries(0)
   }
 
   const mood =
     status === 'stayed' ? 'happy'
     : status === 'left' ? 'sad'
     : hoverStay ? 'glad'
+    : gaveUp ? 'sulk'
     : worried ? 'scared'
     : 'calm'
 
@@ -238,11 +279,11 @@ export default function App() {
         </div>
 
         <div ref={faceRef} className="face-wrap">
-          <Face mood={mood} look={look} />
+          <Face mood={mood} look={look} reduce={reduce} />
         </div>
 
         <h1 ref={titleRef} aria-live="polite">
-          {titles[status]}
+          {status === 'asking' ? pleas[Math.min(tries, GIVE_UP)] : titles[status]}
         </h1>
 
         <div className="actions">
@@ -264,9 +305,14 @@ export default function App() {
                 <motion.button
                   ref={buttonRef}
                   className="btn"
-                  onClick={() => setStatus('left')}
+                  onPointerDown={onUnsubscribeDown}
+                  onClick={onUnsubscribeClick}
                   animate={offset}
-                  transition={{ type: 'spring', stiffness: 350, damping: 8 }} // low damping = jelly wobble
+                  transition={
+                    reduce
+                      ? { type: 'spring', stiffness: 300, damping: 30 } // calm, no wobble
+                      : { type: 'spring', stiffness: 350, damping: 8 } // low damping = jelly wobble
+                  }
                 >
                   Unsubscribe
                 </motion.button>
