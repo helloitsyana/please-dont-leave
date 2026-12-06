@@ -230,6 +230,13 @@ export default function App() {
       <div className="shoulders" aria-hidden="true" />
 
       <section className="body">
+        {/* hair: round puffs along the arc of the head, from one side over the top to the other */}
+        <div className="hair" aria-hidden="true">
+          {Array.from({ length: 13 }, (_, i) => (
+            <span key={i} style={{ '--a': `${-90 + i * 15}deg` }} />
+          ))}
+        </div>
+
         <div ref={faceRef} className="face-wrap">
           <Face mood={mood} look={look} />
         </div>
