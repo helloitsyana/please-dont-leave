@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { motion, useReducedMotion } from 'motion/react'
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react'
 
 const SCARE = 100 // how close the cursor may come to the button's center, px
 const JUMP = 140 // shortest jump, px
@@ -7,18 +7,10 @@ const WORRY = 150 // the character starts to worry when the cursor is this close
 const GIVE_UP = 5 // after this many escapes the button gives up and can be clicked
 const COOLDOWN = 400 // ms after a jump when it can't jump again: the mouse fires many moves while the button is still flying
 
-// The title begs harder with every escape (index = number of escapes so far).
-const pleas = [
-  'Are you sure you want to leave?',
-  'Are you sure you want to leave?',
-  'Are you sure you want to leave?',
-  "Please don't",
-  "I'll write less often, promise",
-  '…Fine.',
-]
 
 const titles = {
   asking: 'Are you sure you want to leave?',
+  gaveUp: '…Fine.', // the button has given up
   stayed: 'Yay, you stayed!',
   left: "We'll miss you",
 }
@@ -110,14 +102,25 @@ function Face({ mood, look, reduce }) {
         </motion.g>
       ))}
 
-      {/* a tear rolls down when sad */}
-      {mood === 'sad' && (
-        <motion.path
-          d="M164 92 q7 11 0 16 q-7 -5 0 -16z"
-          fill="#7cc8ff"
-          animate={reduce ? { y: 6 } : { y: [0, 34], opacity: [1, 0] }}
-          transition={{ duration: 1.4, repeat: reduce ? 0 : Infinity, ease: 'easeIn' }}
-        />
+      {/* a tear: wells up in the corner of the eye when he gives up, rolls down after you leave */}
+      {(mood === 'sulk' || mood === 'sad') && (
+        <motion.g
+          style={{ transformBox: 'fill-box', transformOrigin: '50% 0%' }}
+          initial={{ scale: 0, opacity: 0 }}
+          animate={
+            reduce ? { scale: 1, opacity: 1, y: 0 }
+            : mood === 'sulk' ? { scale: [1, 1.08, 1], opacity: 1, y: 0 }
+            : { scale: 1, y: [0, 40], opacity: [1, 0] }
+          }
+          transition={
+            mood === 'sulk'
+              ? { scale: { duration: 1.2, repeat: Infinity }, opacity: { duration: 0.3 } }
+              : { duration: 1.6, repeat: Infinity, ease: 'easeIn' }
+          }
+        >
+          <path d="M184 86 C184 86 172 102 172 111 a12 12 0 0 0 24 0 C196 102 184 86 184 86 Z" fill="#7cc8ff" />
+          <ellipse cx="179" cy="110" rx="3" ry="5" fill="#fff" opacity="0.8" />
+        </motion.g>
       )}
 
       {/* mouth changes with the mood */}
@@ -264,6 +267,8 @@ export default function App() {
     setTries(0)
   }
 
+  const title = status === 'asking' ? (gaveUp ? titles.gaveUp : titles.asking) : titles[status]
+
   const mood =
     status === 'stayed' ? 'happy'
     : status === 'left' ? 'sad'
@@ -288,8 +293,19 @@ export default function App() {
           <Face mood={mood} look={look} reduce={reduce} />
         </div>
 
-        <h1 ref={titleRef} aria-live="polite">
-          {status === 'asking' ? pleas[Math.min(tries, GIVE_UP)] : titles[status]}
+        {/* fixed-height title area: short and long titles take the same space, so the buttons don't jump */}
+        <h1 ref={titleRef} className="title" aria-live="polite">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.span
+              key={title}
+              initial={{ opacity: 0, y: 24, filter: 'blur(6px)' }}
+              animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+              exit={{ opacity: 0, y: -24, filter: 'blur(6px)' }}
+              transition={{ duration: reduce ? 0 : 0.35, ease: 'easeOut' }}
+            >
+              {title}
+            </motion.span>
+          </AnimatePresence>
         </h1>
 
         <div className="actions">
