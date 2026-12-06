@@ -87,6 +87,12 @@ h1 {
   display: inline-block;
 }
 
+/* after Stay or leaving: the button is hidden but kept on the page, out of the layout */
+.home.hidden {
+  position: absolute;
+  visibility: hidden;
+}
+
 .btn {
   padding: 14px 24px;
   border: none;

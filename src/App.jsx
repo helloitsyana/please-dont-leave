@@ -195,7 +195,7 @@ export default function App() {
   function onMove(e) {
     if (e.pointerType !== 'mouse') return
     watch(e)
-    runAway(e)
+    if (status === 'asking') runAway(e) // the button only runs while we're asking
   }
 
   // The pupils point at the cursor.
@@ -299,7 +299,14 @@ export default function App() {
       dodged.current = false
       return
     }
-    setStatus('left')
+    leave('left')
+  }
+
+  // Ends the asking: shows the result, and quietly sends the hidden button home.
+  function leave(result) {
+    setStatus(result)
+    setWorried(false)
+    setOffset({ x: 0, y: 0 })
   }
 
   function startOver() {
@@ -357,41 +364,46 @@ export default function App() {
 
         <div className="actions">
           {status === 'asking' ? (
-            <>
-              <button
-                ref={stayRef}
-                className="btn primary"
-                onClick={() => {
-                  setHoverStay(false)
-                  setStatus('stayed')
-                }}
-                onPointerEnter={(e) => e.pointerType === 'mouse' && setHoverStay(true)}
-                onPointerLeave={() => setHoverStay(false)}
-              >
-                Stay
-              </button>
-              <span ref={homeRef} className="home">
-                <motion.button
-                  ref={buttonRef}
-                  className="btn"
-                  onPointerDown={onUnsubscribeDown}
-                  onClick={onUnsubscribeClick}
-                  animate={offset}
-                  transition={
-                    reduce
-                      ? { type: 'spring', stiffness: 300, damping: 30 } // calm, no wobble
-                      : { type: 'spring', stiffness: 350, damping: 8 } // low damping = jelly wobble
-                  }
-                >
-                  Unsubscribe
-                </motion.button>
-              </span>
-            </>
+            <button
+              ref={stayRef}
+              className="btn primary"
+              onClick={() => {
+                setHoverStay(false)
+                leave('stayed')
+              }}
+              onPointerEnter={(e) => e.pointerType === 'mouse' && setHoverStay(true)}
+              onPointerLeave={() => setHoverStay(false)}
+            >
+              Stay
+            </button>
           ) : (
             <button className="btn primary" onClick={startOver}>
               {status === 'left' ? 'Come back' : 'Ask me again'}
             </button>
           )}
+
+          {/* Unsubscribe is never removed, only hidden: Safari can leave a ghost image
+              of a moved element that is taken off the page */}
+          <span
+            ref={homeRef}
+            className={status === 'asking' ? 'home' : 'home hidden'}
+            inert={status !== 'asking'}
+          >
+            <motion.button
+              ref={buttonRef}
+              className="btn"
+              onPointerDown={onUnsubscribeDown}
+              onClick={onUnsubscribeClick}
+              animate={offset}
+              transition={
+                reduce
+                  ? { type: 'spring', stiffness: 300, damping: 30 } // calm, no wobble
+                  : { type: 'spring', stiffness: 350, damping: 8 } // low damping = jelly wobble
+              }
+            >
+              Unsubscribe
+            </motion.button>
+          </span>
         </div>
       </section>
     </main>
