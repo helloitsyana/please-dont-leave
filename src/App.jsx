@@ -5,6 +5,7 @@ const SCARE = 100 // how close the cursor may come to the button's center, px
 const JUMP = 140 // shortest jump, px
 const WORRY = 150 // the character starts to worry when the cursor is this close to the button
 const GIVE_UP = 5 // after this many escapes the button gives up and can be clicked
+const COOLDOWN = 400 // ms after a jump when it can't jump again: the mouse fires many moves while the button is still flying
 
 // The title begs harder with every escape (index = number of escapes so far).
 const pleas = [
@@ -138,6 +139,7 @@ export default function App() {
   const [hoverStay, setHoverStay] = useState(false) // the cursor is on Stay: the character smirks
   const [tries, setTries] = useState(0) // how many times the button has escaped
   const dodged = useRef(false) // a tap that the button dodged must not count as a click
+  const lastJump = useRef(0) // when the button last jumped, ms
   const reduce = useReducedMotion() // the system asks for less motion: the button stays put
   const gaveUp = tries >= GIVE_UP
   const buttonRef = useRef(null) // the button: where it is now
@@ -224,10 +226,14 @@ export default function App() {
   // Jump away from a point (the cursor, or a finger on phones) and count the escape.
   function jumpFrom(px, py) {
     if (gaveUp || reduce) return
+    const now = performance.now()
+    if (now - lastJump.current < COOLDOWN) return // still flying from the last jump
     const box = buttonRef.current.getBoundingClientRect()
     const cx = box.left + box.width / 2 // button center on screen
     const cy = box.top + box.height / 2
     const spot = findSpot(cx, cy, box, { x: px, y: py })
+    if (Math.hypot(spot.x - cx, spot.y - cy) < 20) return // nowhere to go: not an escape
+    lastJump.current = now
     setTries((n) => n + 1)
 
     // The offset is measured from the button's starting place.
