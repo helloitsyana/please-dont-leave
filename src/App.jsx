@@ -98,7 +98,7 @@ function Face({ mood, look, reduce }) {
             transition={{ type: 'spring', stiffness: 300, damping: 20 }}
           />
           {/* sad eyelids */}
-          {mood === 'sad' && <rect x={cx - 36} y={eyeY - 36} width="72" height="30" style={{ fill: 'var(--body)' }} /* the top color of the head */ />}
+          {mood === 'sad' && <rect x={cx - 36} y={eyeY - 36} width="72" height="30" style={{ fill: 'var(--body)' }} />}
         </motion.g>
       ))}
 
