@@ -87,6 +87,12 @@ h1 {
   display: inline-block;
 }
 
+/* Unsubscribe keeps its own graphics layer all the time, not just while it flies:
+   otherwise Safari may leave a stale image of it behind after it moves */
+.home .btn {
+  will-change: transform;
+}
+
 /* after Stay or leaving: the button is hidden but kept on the page, out of the layout */
 .home.hidden {
   position: absolute;
