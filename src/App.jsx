@@ -227,6 +227,7 @@ export default function App() {
 
   return (
     <main onPointerMove={onMove}>
+      <div className="shoulders" aria-hidden="true" />
 
       <section className="body">
         <div ref={faceRef} className="face-wrap">

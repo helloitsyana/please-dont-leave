@@ -7,6 +7,11 @@
   --plain: #fff; /* Unsubscribe */
 }
 
+/* pink on top, orange below: even if Safari pulls the page past its edge, the bottom stays orange */
+html {
+  background: linear-gradient(var(--page) 50%, var(--body) 50%);
+}
+
 body {
   margin: 0;
   overflow: hidden;
@@ -20,33 +25,39 @@ main {
   height: 100dvh;
 }
 
-/* the character fills the screen from 22% down; a row of round puffs makes its fluffy top */
+/* the character: a head with a round top (a half circle), as wide as the screen on phones */
 .body {
+  --head: min(100vw, 760px);
   position: absolute;
-  inset: 24% 0 0;
+  top: 9%;
+  bottom: 0;
+  left: 50%;
+  width: var(--head);
+  translate: -50% 0;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 0 24px;
+  padding: calc(var(--head) * 0.2) 24px 0;
+  border-radius: calc(var(--head) / 2) calc(var(--head) / 2) 0 0;
   background: var(--body);
   color: var(--on-body);
   text-align: center;
 }
 
-.body::before {
-  content: '';
+/* shoulders: on wide screens the orange spreads to both edges at the bottom */
+.shoulders {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 100%;
-  height: 46px;
-  background: radial-gradient(circle at 50% 100%, var(--body) 45px, transparent 46px) center bottom / 92px 46px repeat-x;
+  bottom: 0;
+  height: 16%;
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  background: var(--body);
 }
 
 .face {
-  position: relative; /* positioned, so it paints above the fluffy top (::before) */
   width: min(260px, 56vw);
-  margin-top: -40px;
 }
 
 h1 {
