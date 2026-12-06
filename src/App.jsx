@@ -98,7 +98,7 @@ function Face({ mood, look, reduce }) {
             transition={{ type: 'spring', stiffness: 300, damping: 20 }}
           />
           {/* sad eyelids */}
-          {mood === 'sad' && <rect x={cx - 36} y={eyeY - 36} width="72" height="30" style={{ fill: 'var(--body)' }} />}
+          {mood === 'sad' && <rect x={cx - 36} y={eyeY - 36} width="72" height="30" style={{ fill: 'var(--body)' }} /* the top color of the head */ />}
         </motion.g>
       ))}
 
@@ -332,7 +332,18 @@ export default function App() {
         {/* hair: round puffs along the arc of the head, from one side over the top to the other */}
         <div className="hair" aria-hidden="true">
           {head.hair.map((p, i) => (
-            <span key={i} style={{ left: p.x, top: p.y, width: head.puff, height: head.puff }} />
+            <span
+              key={i}
+              style={{
+                left: p.x,
+                top: p.y,
+                width: head.puff,
+                height: head.puff,
+                // the body's gradient, as big as the body, moved so this puff shows its own slice of it
+                backgroundSize: `160px 160px, ${w}px ${h - head.top}px, auto`,
+                backgroundPosition: `0 0, ${head.puff / 2 - p.x}px ${head.puff / 2 - p.y}px, 0 0`,
+              }}
+            />
           ))}
         </div>
 
